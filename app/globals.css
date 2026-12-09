@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+/* 1. Geomanist Font Definitions */
+@font-face {
+  font-family: 'Geomanist';
+  src: url('/fonts/Geomanist-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geomanist';
+  src: url('/fonts/Geomanist-Book.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geomanist';
+  src: url('/fonts/Geomanist-Light.ttf') format('truetype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 2. Map Geomanist & Brand Colors into Tailwind v4's theme */
+@theme {
+  --font-sans: 'Geomanist', system-ui, -apple-system, sans-serif;
+  
+  --color-brand-primary: #661275;
+  --color-brand-secondary: #ffffff;
+  --color-brand-accent: #d4aa04;
+}
+
+/* 3. Base Body Styling */
+body {
+  font-family: var(--font-sans);
+  background-color: #f9fafb;
+  color: #1f2937;
+}

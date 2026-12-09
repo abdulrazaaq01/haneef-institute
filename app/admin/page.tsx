@@ -1,0 +1,214 @@
+import { createClient } from '@/lib/supabase/server';
+import { redirect } from 'next/navigation';
+import Link from 'next/link';
+import TutorMaterialStudio from '@/components/TutorMaterialStudio';
+import TutorStudioClient from '@/components/admin/TutorStudioClient';
+
+const DEFAULT_COURSES = [
+  { id: 'tajweed-quran-studies', title: 'Quran Foundations' },
+  { id: 'hadith-sciences', title: 'Intro to Hadith Studies & Methodology' },
+  { id: 'islamic-jurisprudence-fiqh', title: 'Fiqh of worship & Transactions' },
+  { id: 'classical-arabic-language', title: 'Arabic Language Foundations' },
+];
+
+export default async function TutorDashboardPage() {
+  const supabase = await createClient();
+
+  // 1. Verify Authentication
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+  if (authError || !user) {
+    return redirect('/login?message=Please+log+in+to+access+the+tutor+dashboard.');
+  }
+
+  // 2. Verify Tutor or IT Authorization Role
+  const { data: roles } = await supabase
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', user.id);
+
+  const userRoles = roles?.map((r) => r.role) || [];
+  const isIT = userRoles.includes('IT_TEAM');
+  const isTutor = userRoles.includes('TUTOR');
+
+  if (!isIT && !isTutor) {
+    return redirect('/portal?message=Access+Denied:+Tutor+privileges+required.');
+  }
+
+  // 3. Fetch Enrollments, Courses, Lessons, Event Forms & Submissions
+  const [
+    { data: enrollments, error: enrollError },
+    { data: dbCourses },
+    { data: lessons },
+    { data: forms },
+    { data: submissions },
+  ] = await Promise.all([
+    supabase
+      .from('enrollments')
+      .select('id, course_id, status, created_at, user_id')
+      .eq('status', 'ACTIVE')
+      .order('created_at', { ascending: false }),
+    supabase.from('courses').select('*').order('created_at', { ascending: false }),
+    supabase.from('course_lessons').select('*').order('sort_order', { ascending: true }),
+    supabase.from('event_forms').select('*').order('created_at', { ascending: false }),
+    supabase.from('event_submissions').select('*').order('submitted_at', { ascending: false }),
+  ]);
+
+  // 4. Build a clean list of courses for the tutor dropdowns
+  const courseMap = new Map<string, { id: string; title: string }>();
+
+  DEFAULT_COURSES.forEach((c) => courseMap.set(c.id, c));
+
+  (dbCourses || []).forEach((c: any) => {
+    const key = c.slug || c.id;
+    if (key) {
+      courseMap.set(key, {
+        id: key,
+        title: c.title || key.replace(/-/g, ' '),
+      });
+    }
+  });
+
+  (enrollments || []).forEach((e: any) => {
+    if (e.course_id && !courseMap.has(e.course_id)) {
+      courseMap.set(e.course_id, {
+        id: e.course_id,
+        title: e.course_id
+          .replace(/-/g, ' ')
+          .replace(/\b\w/g, (l: string) => l.toUpperCase()),
+      });
+    }
+  });
+
+  const courseOptions = Array.from(courseMap.values());
+
+  return (
+    <div className="bg-slate-50 min-h-[calc(100vh-4rem)] py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header Bar */}
+        <div className="bg-[#661275] text-white p-6 sm:p-8 rounded-3xl shadow-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <span className="text-xs font-bold text-[#d4aa04] uppercase tracking-wider block mb-1">
+              Academic Management • Tutor Portal
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-bold">Tutor Dashboard</h1>
+          </div>
+          <div className="flex items-center space-x-3">
+            <Link
+              href="/portal"
+              className="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition border border-white/10"
+            >
+              ← Back to Portal
+            </Link>
+          </div>
+        </div>
+
+        {/* Quick Stats Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
+            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Active Enrollments</span>
+            <p className="text-2xl font-bold text-[#661275]">
+              {enrollments ? enrollments.length : 0}
+            </p>
+          </div>
+          <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
+            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Assigned Status</span>
+            <p className="text-sm font-semibold text-emerald-600 flex items-center gap-1.5 mt-1">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Verified Instructor
+            </p>
+          </div>
+          <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
+            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">System Role</span>
+            <p className="text-sm font-semibold text-gray-700 mt-1">
+              {isIT ? 'IT Admin / Tutor' : 'Course Tutor'}
+            </p>
+          </div>
+        </div>
+
+        {/* Existing Tutor Material Upload Studio */}
+        <TutorMaterialStudio initialCourses={courseOptions} />
+
+        {/* New Course Builder, Lesson Creator, Event Form Builder & Submissions Viewer */}
+        <TutorStudioClient
+          courses={courseOptions.map((c) => ({
+            id: c.id,
+            slug: c.id,
+            title: c.title,
+            category: 'General Studies',
+            description: '',
+            level: 'Beginner',
+            is_published: true,
+          }))}
+          lessons={lessons || []}
+          forms={forms || []}
+          submissions={submissions || []}
+          currentUserId={user.id}
+        />
+
+        {/* Enrolled Students Table / List Section */}
+        <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="p-6 border-b border-gray-100 flex justify-between items-center">
+            <h2 className="text-base font-bold text-[#661275]">Active Student Rosters</h2>
+            <span className="text-xs text-gray-400 font-medium">Real-time database sync</span>
+          </div>
+
+          {enrollError ? (
+            <div className="p-6 text-center text-rose-600 text-xs font-semibold">
+              Error loading enrollments. Please verify your Supabase table schema.
+            </div>
+          ) : !enrollments || enrollments.length === 0 ? (
+            <div className="p-12 text-center space-y-2">
+              <span className="text-3xl block">📚</span>
+              <p className="text-sm font-semibold text-gray-600">No active student enrollments found.</p>
+              <p className="text-xs text-gray-400">Students who register for your courses will appear here.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 text-gray-400 uppercase font-bold tracking-wider border-b border-gray-100">
+                    <th className="p-4 sm:px-6">Course ID / Slug</th>
+                    <th className="p-4 sm:px-6">Student ID</th>
+                    <th className="p-4 sm:px-6">Status</th>
+                    <th className="p-4 sm:px-6">Enrolled Date</th>
+                    <th className="p-4 sm:px-6 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 text-gray-600 font-medium">
+                  {enrollments.map((item) => (
+                    <tr key={item.id} className="hover:bg-purple-50/40 transition">
+                      <td className="p-4 sm:px-6 font-bold text-[#661275] capitalize">
+                        {item.course_id.replace(/-/g, ' ')}
+                      </td>
+                      <td className="p-4 sm:px-6 font-mono text-gray-400 text-[11px]">
+                        {item.user_id}
+                      </td>
+                      <td className="p-4 sm:px-6">
+                        <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 rounded-lg font-bold text-[10px] uppercase">
+                          {item.status}
+                        </span>
+                      </td>
+                      <td className="p-4 sm:px-6 text-gray-500">
+                        {new Date(item.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="p-4 sm:px-6 text-right">
+                        <Link
+                          href={`/portal/courses/${item.course_id}`}
+                          className="text-[#661275] hover:underline font-bold"
+                        >
+                          View Workspace →
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

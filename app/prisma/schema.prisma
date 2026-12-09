@@ -1,0 +1,80 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  SUPER_ADMIN
+  IT_ADMIN
+  IT_TEAM
+  SECRETARY
+  EXAMS_OFFICER
+  TUTOR
+  TREASURER
+  MEDIA
+  STUDENT
+}
+
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  password  String
+  fullName  String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  roles       UserRole[]
+  courses     Course[]       @relation("InstructorCourses")
+  enrollments Enrollment[]
+}
+
+model UserRole {
+  id     String @id @default(cuid())
+  userId String
+  role   Role
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+}
+
+model Course {
+  id           String         @id @default(cuid())
+  title        String
+  description  String?        @db.Text
+  category     String?
+  instructorId String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  instructor   User           @relation("InstructorCourses", fields: [instructorId], references: [id])
+  lessons      CourseLesson[]
+  enrollments  Enrollment[]
+}
+
+model CourseLesson {
+  id          String   @id @default(cuid())
+  courseId    String
+  title       String
+  description String?  @db.Text
+  fileUrl     String?  // Saved server path e.g. "/uploads/audio/lesson1.mp3"
+  fileType    String   // "text", "image", "audio", "video", "document"
+  createdAt   DateTime @default(now())
+
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  userId    String
+  courseId  String
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
