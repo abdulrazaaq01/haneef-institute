@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import NoticesBoard from '@/components/NoticesBoard';
+import CollapsibleSection from '@/components/admin/CollapsibleSection';
 
 export default async function AdminLayout({
   children,
@@ -23,14 +24,17 @@ export default async function AdminLayout({
     .eq('user_id', user.id);
 
   const userRoles = rolesData?.map((r) => r.role) || [];
-  const isSuperAdmin = userRoles.includes('SUPER_ADMIN') || userRoles.includes('IT_ADMIN') || userRoles.includes('IT_TEAM');
+  const isSuperAdmin =
+    userRoles.includes('SUPER_ADMIN') ||
+    userRoles.includes('IT_ADMIN') ||
+    userRoles.includes('IT_TEAM');
 
-  const hasStaffRole = 
-    isSuperAdmin || 
-    userRoles.includes('SECRETARY') || 
-    userRoles.includes('TUTOR') || 
-    userRoles.includes('EXAMS_OFFICER') || 
-    userRoles.includes('TREASURER') || 
+  const hasStaffRole =
+    isSuperAdmin ||
+    userRoles.includes('SECRETARY') ||
+    userRoles.includes('TUTOR') ||
+    userRoles.includes('EXAMS_OFFICER') ||
+    userRoles.includes('TREASURER') ||
     userRoles.includes('MEDIA');
 
   if (!hasStaffRole) {
@@ -38,13 +42,21 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] bg-slate-50">
+    <div className="flex flex-col md:flex-row min-h-[calc(100vh-4rem)] bg-slate-50">
       <AdminSidebar userRoles={userRoles} userName={user.email} />
-      <main className="flex-1 overflow-y-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-          <NoticesBoard audiences={['ALL', 'STAFF']} />
+      <main className="flex-1 min-w-0 overflow-x-clip">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+          <CollapsibleSection
+            title="Staff & Institute Notices"
+            subtitle="Announcements for ALL and STAFF audiences"
+            defaultOpen={false}
+          >
+            <NoticesBoard audiences={['ALL', 'STAFF']} />
+          </CollapsibleSection>
         </div>
-        {children}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+          {children}
+        </div>
       </main>
     </div>
   );

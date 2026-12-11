@@ -4,6 +4,7 @@ import Link from 'next/link';
 import SecretaryDirectoryClient from '@/components/admin/SecretaryDirectoryClient';
 import SecretaryOperationsClient from '@/components/admin/SecretaryOperationsClient';
 import SecretaryDocumentsPanel from '@/components/admin/SecretaryDocumentsPanel';
+import CollapsibleSection from '@/components/admin/CollapsibleSection';
 
 export default async function SecretaryDeskPage() {
   const supabase = await createClient();
@@ -81,92 +82,88 @@ export default async function SecretaryDeskPage() {
     p.roles.includes('STUDENT')
   ).length;
 
+  const compactMembers = enrichedProfiles.map((m) => ({
+    id: m.id,
+    full_name: m.full_name,
+    email: m.email,
+  }));
+
   return (
-    <div className="bg-slate-50 min-h-[calc(100vh-4rem)] py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header Bar */}
-        <div className="bg-[#661275] text-white p-6 sm:p-8 rounded-3xl shadow-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <span className="text-xs font-bold text-[#d4aa04] uppercase tracking-wider block mb-1">
-              Administrative Operations • Registry, Enrollments &amp; Notices
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-bold">
-              Secretary Desk
-            </h1>
-            <p className="text-xs text-purple-200 mt-1">
-              Manage student directory records, course enrollments, official notices, and student documents.
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/admin/tutors"
-              className="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition border border-white/10"
-            >
-              Tutor Desk →
-            </Link>
-            <Link
-              href="/courses"
-              className="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition border border-white/10"
-            >
-              ← Courses
-            </Link>
-          </div>
+    <div className="py-6 space-y-6">
+      {/* Header Bar */}
+      <div className="bg-[#661275] text-white p-6 sm:p-8 rounded-3xl shadow-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <span className="text-xs font-bold text-[#d4aa04] uppercase tracking-wider block mb-1">
+            Administrative Operations • Registry, Enrollments &amp; Notices
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold">
+            Secretary Desk
+          </h1>
+          <p className="text-xs text-purple-200 mt-1">
+            Manage student directory records, course enrollments, official notices, and student documents.
+          </p>
         </div>
-
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-          <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-              Registered Profiles
-            </span>
-            <p className="text-2xl font-bold text-[#661275]">
-              {enrichedProfiles.length}
-            </p>
-          </div>
-          <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-              Students
-            </span>
-            <p className="text-2xl font-bold text-[#661275]">
-              {studentCount}
-            </p>
-          </div>
-          <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-              Active Enrollments
-            </span>
-            <p className="text-2xl font-bold text-[#661275]">
-              {enrollmentsData?.length ?? 0}
-            </p>
-          </div>
-          <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-              Published Notices
-            </span>
-            <p className="text-2xl font-bold text-[#661275]">
-              {noticesData?.length ?? 0}
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/admin/tutors"
+            className="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition border border-white/10"
+          >
+            Tutor Desk →
+          </Link>
+          <Link
+            href="/courses"
+            className="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition border border-white/10"
+          >
+            ← Courses
+          </Link>
         </div>
+      </div>
 
-        {/* Issue Student Receipts & Completion Certificates */}
-        <SecretaryDocumentsPanel
-          members={enrichedProfiles.map((m) => ({
-            id: m.id,
-            full_name: m.full_name,
-            email: m.email,
-          }))}
-          documents={documentsData || []}
-          secretaryId={user.id}
-        />
+      {/* Summary Cards (2x2 on phones/tablets, 4x1 on desktop) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
+          <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            Registered Profiles
+          </span>
+          <p className="text-2xl font-bold text-[#661275]">
+            {enrichedProfiles.length}
+          </p>
+        </div>
+        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
+          <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            Students
+          </span>
+          <p className="text-2xl font-bold text-[#661275]">
+            {studentCount}
+          </p>
+        </div>
+        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
+          <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            Active Enrollments
+          </span>
+          <p className="text-2xl font-bold text-[#661275]">
+            {enrollmentsData?.length ?? 0}
+          </p>
+        </div>
+        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
+          <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            Published Notices
+          </span>
+          <p className="text-2xl font-bold text-[#661275]">
+            {noticesData?.length ?? 0}
+          </p>
+        </div>
+      </div>
 
-        {/* Course Enrollments & Official Notices */}
+      {/* Section 1: Course Enrollments & Official Notices (Open by default) */}
+      <CollapsibleSection
+        title="Course Enrollments & Official Notices"
+        subtitle="Enroll students into courses and publish institute announcements"
+        badge={(enrollmentsData?.length ?? 0) + (noticesData?.length ?? 0)}
+        defaultOpen={true}
+      >
         <SecretaryOperationsClient
-          members={enrichedProfiles.map((m) => ({
-            id: m.id,
-            full_name: m.full_name,
-            email: m.email,
-          }))}
+          members={compactMembers}
           courses={coursesData || []}
           enrollments={enrollmentsData || []}
           notices={noticesData || []}
@@ -174,16 +171,37 @@ export default async function SecretaryDeskPage() {
           missingEnrollmentsTable={Boolean(enrollmentsError)}
           missingNoticesTable={Boolean(noticesError)}
         />
+      </CollapsibleSection>
 
-        {/* Member & Student Directory */}
+      {/* Section 2: Receipts & Completion Certificates */}
+      <CollapsibleSection
+        title="Student Receipts & Completion Certificates"
+        subtitle="Issue and track official student payment receipts and certificates"
+        badge={documentsData?.length ?? 0}
+        defaultOpen={false}
+      >
+        <SecretaryDocumentsPanel
+          members={compactMembers}
+          documents={documentsData || []}
+          secretaryId={user.id}
+        />
+      </CollapsibleSection>
+
+      {/* Section 3: Member & Student Directory */}
+      <CollapsibleSection
+        title="Member & Student Directory"
+        subtitle="Search registered profiles, contact info, and assigned roles"
+        badge={enrichedProfiles.length}
+        defaultOpen={false}
+      >
         {profilesError ? (
-          <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 text-center text-rose-600 text-xs font-semibold">
+          <div className="p-4 text-center text-rose-600 text-xs font-semibold">
             Could not load member profiles. Check RLS policies on <code>public.profiles</code>.
           </div>
         ) : (
           <SecretaryDirectoryClient members={enrichedProfiles} />
         )}
-      </div>
+      </CollapsibleSection>
     </div>
   );
 }

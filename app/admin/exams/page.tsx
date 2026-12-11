@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+import Link from 'next/link';
 import ExamsDeskClient from '@/components/admin/ExamsDeskClient';
 
 const DEFAULT_COURSES = [
@@ -63,15 +64,82 @@ export default async function ExamsDeskPage() {
     }
   });
 
+  const coursesList = Array.from(courseMap.values());
+
   return (
-    <ExamsDeskClient
-      students={profiles || []}
-      courses={Array.from(courseMap.values())}
-      existingResults={existingResults || []}
-      exams={examsData || []}
-      questions={questionsData || []}
-      attempts={attemptsData || []}
-      graderId={user.id}
-    />
+    <div className="py-6 space-y-6">
+      {/* Consistent Header Bar */}
+      <div className="bg-[#661275] text-white p-6 sm:p-8 rounded-3xl shadow-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <span className="text-xs font-bold text-[#d4aa04] uppercase tracking-wider block mb-1">
+            Academic Assessment • CBT Engine, Questions &amp; Results
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold">Exams Desk</h1>
+          <p className="text-xs text-purple-200 mt-1">
+            Create CBT exams, manage question banks, review student attempts, and publish course grades.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/admin/tutors"
+            className="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition border border-white/10"
+          >
+            Tutor Desk →
+          </Link>
+          <Link
+            href="/admin/secretary"
+            className="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition border border-white/10"
+          >
+            ← Secretary
+          </Link>
+        </div>
+      </div>
+
+      {/* Responsive 2x2 / 4x1 Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
+          <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            Active Exams
+          </span>
+          <p className="text-2xl font-bold text-[#661275]">
+            {examsData?.length ?? 0}
+          </p>
+        </div>
+        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
+          <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            Question Bank
+          </span>
+          <p className="text-2xl font-bold text-[#661275]">
+            {questionsData?.length ?? 0}
+          </p>
+        </div>
+        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
+          <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            CBT Submissions
+          </span>
+          <p className="text-2xl font-bold text-[#661275]">
+            {attemptsData?.length ?? 0}
+          </p>
+        </div>
+        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-gray-100 shadow-sm space-y-1">
+          <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            Published Grades
+          </span>
+          <p className="text-2xl font-bold text-[#661275]">
+            {existingResults?.length ?? 0}
+          </p>
+        </div>
+      </div>
+
+      <ExamsDeskClient
+        students={profiles || []}
+        courses={coursesList}
+        existingResults={existingResults || []}
+        exams={examsData || []}
+        questions={questionsData || []}
+        attempts={attemptsData || []}
+        graderId={user.id}
+      />
+    </div>
   );
 }

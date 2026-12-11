@@ -28,7 +28,7 @@ export default function Home() {
       id: 'gal-2',
       title: 'Advanced Study Circles',
       subtitle: 'Delving into Fiqh of Inheritance and Judgements',
-      image: '/fiqh advance.jpg',
+      image: '/fiqh advance.JPG',
       bgGradient: 'from-purple-950/90 via-purple-900/50 to-transparent',
     },
     {
